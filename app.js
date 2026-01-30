@@ -23,7 +23,7 @@ app.use((req, res, next) => {
     if (req.cookies.preferences) {
         try {
             // DANGEROUS: deserializing undefined user input
-            const prefs = eval('(' + req.cookies.preferences + ')');
+            const prefs = JSON.parse(req.cookies.preferences);
             req.preferences = prefs;
         } catch (e) {
             console.error("Cookie parse error");
@@ -155,13 +155,13 @@ app.post('/profile/update', (req, res) => {
 // File Upload - Vulnerability: Unrestricted File Upload
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, 'public/uploads/'),
-    filename: (req, file, cb) => cb(null, file.originalname) // VULNERABLE: Keeps original name (e.g. shell.php)
+    filename: (req, file, cb) => cb(null, `${Date.now()}-${Math.random().toString(36).substr(2, 9)}${path.extname(file.originalname)}`) // VULNERABLE: Keeps original name (e.g. shell.php)
 });
 const upload = multer({ storage: storage });
 
 app.post('/upload', upload.single('profile_pic'), (req, res) => {
     const userId = req.body.userId;
-    const filePath = `/uploads/${req.file.originalname}`;
+    const filePath = `/uploads/${req.`${Date.now()}-${Math.random().toString(36).substr(2, 9)}${path.extname(file.originalname)}`}`;
 
     db.run("UPDATE users SET profile_pic = ? WHERE id = ?", [filePath, userId], (err) => {
         res.redirect(`/profile?id=${userId}`);
@@ -182,7 +182,7 @@ app.post('/admin/health', (req, res) => {
 
     const target = req.body.target;
     // VULNERABLE: Command Injection
-    exec(`ping -c 1 ${target}`, (error, stdout, stderr) => {
+        execFile('ping', ['-c', '1', target], (error, stdout, stderr) => {
         res.send(`<pre>${stdout || stderr || error}</pre>`);
     });
 });
